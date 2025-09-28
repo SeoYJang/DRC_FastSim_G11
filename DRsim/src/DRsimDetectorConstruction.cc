@@ -28,7 +28,7 @@ using namespace std;
 G4ThreadLocal DRsimMagneticField* DRsimDetectorConstruction::fMagneticField = 0;
 G4ThreadLocal G4FieldManager* DRsimDetectorConstruction::fFieldMgr = 0;
 
-int DRsimDetectorConstruction::fNofRow = 7;
+int DRsimDetectorConstruction::fNofRow = 1;
 int DRsimDetectorConstruction::fNofModules = fNofRow * fNofRow;
 
 DRsimDetectorConstruction::DRsimDetectorConstruction()
@@ -100,10 +100,10 @@ G4VPhysicalVolume* DRsimDetectorConstruction::Construct() {
   worldLogical                     = new G4LogicalVolume(worldSolid,FindMaterial("G4_Galactic"),"worldLogical");
   G4VPhysicalVolume* worldPhysical = new G4PVPlacement(0,G4ThreeVector(),worldLogical,"worldPhysical",0,false,0,checkOverlaps);
 
-  fFrontL     = 1500.;     // NOTE :: Length from the center of world box to center of module
+  fFrontL     = 100.;     // NOTE :: Length from the center of world box to center of module
   fTowerDepth = 2500.; 
-  fModuleH    = 99.;
-  fModuleW    = 99.;
+  fModuleH    = 48.5;
+  fModuleW    = 48.5;
   fFiberUnitH = 1.;
 
 
@@ -111,7 +111,7 @@ G4VPhysicalVolume* DRsimDetectorConstruction::Construct() {
 
   doFiber     = true;
   doReflector = false;
-  doPMT       = true;
+  doPMT       = false;
 
   fiberUnit   = new G4Box("fiber_SQ", (fFiberUnitH/2) *mm, (1./2) *mm, (fTowerDepth/2) *mm);
   fiberClad   = new G4Tubs("fiber",  0, clad_C_rMax, fTowerDepth/2., 0 *deg, 360. *deg);   // S is the same
@@ -274,45 +274,26 @@ void DRsimDetectorConstruction::FiberImplement(G4int i, G4LogicalVolume* ModuleL
   if ( doFiber ) {
     for (unsigned int j = 0; j<fFiberX.size(); j++) {
 
-      if ( !fFiberWhich.at(j) ) { //c fibre
+  // s fibre
 
-        tfiberCladIntersection = new G4IntersectionSolid("fiberClad",fiberClad,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
-        G4LogicalVolume* cladLogical = new G4LogicalVolume(tfiberCladIntersection,FindMaterial("FluorinatedPolymer"),name);
-        fiberCladIntersection__[i].push_back(cladLogical);
-        new G4PVPlacement(0,G4ThreeVector(fFiberX.at(j),fFiberY.at(j),0),fiberCladIntersection__[i].at(j),name,ModuleLogical__[i],false,j,checkOverlaps);
+      tfiberCladIntersection = new G4IntersectionSolid("fiberClad",fiberClad,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
+      G4LogicalVolume* cladLogical = new G4LogicalVolume(tfiberCladIntersection,FindMaterial("PMMA"),name);
+      fiberCladIntersection__[i].push_back(cladLogical);
+      new G4PVPlacement(0,G4ThreeVector(fFiberX.at(j),fFiberY.at(j),0),fiberCladIntersection__[i].at(j),name,ModuleLogical__[i],false,j,checkOverlaps);
 
-        tfiberCoreIntersection = new G4IntersectionSolid("fiberCore",fiberCoreC,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
-        G4LogicalVolume* coreLogical = new G4LogicalVolume(tfiberCoreIntersection,FindMaterial("PMMA"),name);
-        fiberCoreIntersection__[i].push_back(coreLogical);
-        new G4PVPlacement(0,G4ThreeVector(0.,0.,0.),fiberCoreIntersection__[i].at(j),name,fiberCladIntersection__[i].at(j),false,j,checkOverlaps);
+      tfiberCoreIntersection = new G4IntersectionSolid("fiberCore",fiberCoreS,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
+      G4LogicalVolume* coreLogical = new G4LogicalVolume(tfiberCoreIntersection,FindMaterial("Polystyrene"),name);
+      fiberCoreIntersection__[i].push_back(coreLogical);
+      new G4PVPlacement(0,G4ThreeVector(0.,0.,0.),fiberCoreIntersection__[i].at(j),name,fiberCladIntersection__[i].at(j),false,j,checkOverlaps);
 
-        fCerenRegion->AddRootLogicalVolume(cladLogical);
-        fCerenRegion->AddRootLogicalVolume(coreLogical);
-        cladLogical->SetRegion(fCerenRegion);
-        coreLogical->SetRegion(fCerenRegion);
+      fScintRegion->AddRootLogicalVolume(cladLogical);
+      fScintRegion->AddRootLogicalVolume(coreLogical);
+      cladLogical->SetRegion(fScintRegion);
+      coreLogical->SetRegion(fScintRegion);
 
-        fiberCladIntersection__[i].at(j)->SetVisAttributes(fVisAttrGray);
-        fiberCoreIntersection__[i].at(j)->SetVisAttributes(fVisAttrBlue);
-      } else { // s fibre
-
-        tfiberCladIntersection = new G4IntersectionSolid("fiberClad",fiberClad,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
-        G4LogicalVolume* cladLogical = new G4LogicalVolume(tfiberCladIntersection,FindMaterial("PMMA"),name);
-        fiberCladIntersection__[i].push_back(cladLogical);
-        new G4PVPlacement(0,G4ThreeVector(fFiberX.at(j),fFiberY.at(j),0),fiberCladIntersection__[i].at(j),name,ModuleLogical__[i],false,j,checkOverlaps);
-
-        tfiberCoreIntersection = new G4IntersectionSolid("fiberCore",fiberCoreS,module,0,G4ThreeVector(-fFiberX.at(j),-fFiberY.at(j),0.));
-        G4LogicalVolume* coreLogical = new G4LogicalVolume(tfiberCoreIntersection,FindMaterial("Polystyrene"),name);
-        fiberCoreIntersection__[i].push_back(coreLogical);
-        new G4PVPlacement(0,G4ThreeVector(0.,0.,0.),fiberCoreIntersection__[i].at(j),name,fiberCladIntersection__[i].at(j),false,j,checkOverlaps);
-
-        fScintRegion->AddRootLogicalVolume(cladLogical);
-        fScintRegion->AddRootLogicalVolume(coreLogical);
-        cladLogical->SetRegion(fScintRegion);
-        coreLogical->SetRegion(fScintRegion);
-
-        fiberCladIntersection__[i].at(j)->SetVisAttributes(fVisAttrGray);
-        fiberCoreIntersection__[i].at(j)->SetVisAttributes(fVisAttrOrange);
-      }
+      fiberCladIntersection__[i].at(j)->SetVisAttributes(fVisAttrGray);
+      fiberCoreIntersection__[i].at(j)->SetVisAttributes(fVisAttrOrange);
+      
     }
   }
 }
