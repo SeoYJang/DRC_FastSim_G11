@@ -62,10 +62,11 @@ int main(int argc, char** argv) {
   runManager->SetUserInitialization(new DRsimActionInitialization(seed,filename));
 
   // Visualization manager construction
-  #ifdef G4VIS_USE
+  if (argc == 1) {
   G4VisManager* visManager = new G4VisExecutive;
   visManager->Initialize();
-  #endif
+  }
+
   G4UImanager* UImanager = G4UImanager::GetUIpointer();
 
   if ( argc != 1 ) {
@@ -74,11 +75,11 @@ int main(int argc, char** argv) {
     G4String fileName = argv[1];
     UImanager->ApplyCommand(command+fileName);
   } else {
-    #ifdef G4VIS_USE
+    if (argc == 1) {
     UImanager->ApplyCommand("/control/execute init_vis.mac");
-    #else
+    } else {
     UImanager->ApplyCommand("/control/execute init.mac");
-    #endif
+    }
     if (ui->IsGUI()) { UImanager->ApplyCommand("/control/execute gui.mac"); }
     // start interactive session
     ui->SessionStart();
@@ -90,9 +91,9 @@ int main(int argc, char** argv) {
   // owned and deleted by the run manager, so they should not be deleted
   // in the main() program !
 
-  #ifdef G4VIS_USE
+  if (argc == 1) {
   delete visManager;
-  #endif
+  }
   delete runManager;
 
   return 0;
