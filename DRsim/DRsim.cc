@@ -14,10 +14,7 @@
 #include "FTFP_BERT.hh"
 #include "Randomize.hh"
 
-#ifdef G4VIS_USE
 #include "G4VisExecutive.hh"
-#endif
-
 #include "G4UIExecutive.hh"
 
 int main(int argc, char** argv) {
@@ -62,8 +59,8 @@ int main(int argc, char** argv) {
   runManager->SetUserInitialization(new DRsimActionInitialization(seed,filename));
 
   // Visualization manager construction
-  if (argc == 1) {
   G4VisManager* visManager = new G4VisExecutive;
+  if (argc == 1) {
   visManager->Initialize();
   }
 
@@ -91,9 +88,7 @@ int main(int argc, char** argv) {
   // owned and deleted by the run manager, so they should not be deleted
   // in the main() program !
 
-  if (argc == 1) {
   delete visManager;
-  }
   delete runManager;
 
   return 0;
